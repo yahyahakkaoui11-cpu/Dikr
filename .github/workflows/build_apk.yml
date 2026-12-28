@@ -10,9 +10,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Unzip project
         run: |
-          unzip -o dhikr_flutter_app_with_apk_ci.zip -d extracted
+          ZIP_FILE=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
+          echo "Found ZIP: $ZIP_FILE"
+          unzip -o "$ZIP_FILE" -d extracted
           cp -r extracted/dhikr_app/* .
           rm -rf extracted
+          sed -i 's/intl: \^0\.19\.0/intl: any/' pubspec.yaml
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -21,13 +24,17 @@ jobs:
         with:
           channel: 'stable'
           cache: true
-      - run: |
+      - name: Generate Android files
+        run: |
           if [ ! -d "android" ]; then
             flutter create . --project-name dhikr --org com.dhikr.app
           fi
-      - run: flutter pub get
-      - run: flutter build apk --release
-      - uses: actions/upload-artifact@v4
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Build release APK
+        run: flutter build apk --release
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
           name: dhikr-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
